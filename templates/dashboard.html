@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="flex justify-between items-center mb-6">
+    <h2 class="text-2xl font-bold text-gray-800">My Notes</h2>
+    <button onclick="showModal()" class="bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700">+ New Note</button>
+</div>
+
+<div id="notes-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+    </div>
+<div id="noteModal" class="hidden fixed inset-0 bg-gray-600 bg-opacity-50 flex justify-center items-center">
+    <div class="bg-white p-6 rounded-xl shadow-lg w-96">
+        <h3 class="text-xl font-bold mb-4">Create New Note</h3>
+        <form id="noteForm" class="space-y-4">
+            <input type="text" id="noteTitle" placeholder="Title" required class="w-full p-2 border rounded">
+            <textarea id="noteContent" placeholder="Content" required class="w-full p-2 border rounded h-32"></textarea>
+            <div class="flex justify-end space-x-2">
+                <button type="button" onclick="hideModal()" class="bg-gray-300 px-4 py-2 rounded">Cancel</button>
+                <button type="submit" class="bg-indigo-600 text-white px-4 py-2 rounded">Save</button>
+            </div>
+        </form>
+    </div>
+</div>
+<script>
+    const token = localStorage.getItem('token');
+
+    // Redirect if not logged in
+    if (!token) window.location.href = '/';
+
+    function showModal() {
+        document.getElementById('noteModal').classList.remove('hidden');
+    }
+
+    function hideModal() {
+        document.getElementById('noteModal').classList.add('hidden');
+        document.getElementById('noteForm').reset();
+    }
+
+    async function loadNotes() {
+        const res = await fetch('/notes/', {
+            headers: { 'Authorization': `Bearer ${token}` }
+        });
+        
+        if (res.status === 401) window.location.href = '/'; // Token expired or invalid
+        
+        const notes = await res.json();
+        const grid = document.getElementById('notes-grid');
+        grid.innerHTML = notes.map(n => `
+            <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                <h3 class="font-bold text-lg mb-2">${n.title}</h3>
+                <p class="text-gray-600 text-sm">${n.content}</p>
+            </div>
+        `).join('');
+    }
+
+    document.getElementById('noteForm').onsubmit = async (e) => {
+        e.preventDefault();
+        
+        const noteData = {
+            title: document.getElementById('noteTitle').value,
+            content: document.getElementById('noteContent').value
+        };
+
+        const response = await fetch('/notes/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${token}`
+            },
+            body: JSON.stringify(noteData)
+        });
+
+        if (response.ok) {
+            hideModal();
+            loadNotes(); // Refresh the list
+        } else {
+            alert('Failed to save note. Check if you are logged in.');
+        }
+    };
+
+    // Initial load
+    loadNotes();
+
+</script>
+{% endblock %}
