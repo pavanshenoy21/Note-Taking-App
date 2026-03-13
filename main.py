@@ -41,8 +41,6 @@ def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = Depend
     
     # Generate the token string
     generated_token = auth.create_access_token(data={"sub": user.username})
-    
-    # FIX: Ensure "access_token" is a STRING (the key)
-    # and generated_token is the VARIABLE (the value)
+
     return {"access_token": generated_token, "token_type": "bearer"}
 
